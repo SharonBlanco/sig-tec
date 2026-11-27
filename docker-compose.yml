@@ -13,38 +13,45 @@ x-pg: &pg
              -c max_prepared_transactions=10
 
 x-init: &init ./sql/01_esquemas_tablas.sql:/docker-entrypoint-initdb.d/20_esquemas_tablas.sql:ro
+x-vistas: &vistas ./sql/02_vistas.sql:/docker-entrypoint-initdb.d/30_vistas.sql:ro
 
 services:
   central:
     <<: *pg
     container_name: sig_central
+    hostname: central
     ports: ["5440:5432"]
-    volumes: [central_data:/var/lib/postgresql/data, *init]
+    volumes: [central_data:/var/lib/postgresql/data, *init, *vistas]
   cartago:
     <<: *pg
     container_name: sig_cartago
+    hostname: cartago
     ports: ["5441:5432"]
-    volumes: [cartago_data:/var/lib/postgresql/data, *init]
+    volumes: [cartago_data:/var/lib/postgresql/data, *init, *vistas]
   sanjose:
     <<: *pg
     container_name: sig_sanjose
+    hostname: sanjose
     ports: ["5442:5432"]
-    volumes: [sanjose_data:/var/lib/postgresql/data, *init]
+    volumes: [sanjose_data:/var/lib/postgresql/data, *init, *vistas]
   sancarlos:
     <<: *pg
     container_name: sig_sancarlos
+    hostname: sancarlos
     ports: ["5443:5432"]
-    volumes: [sancarlos_data:/var/lib/postgresql/data, *init]
+    volumes: [sancarlos_data:/var/lib/postgresql/data, *init, *vistas]
   alajuela:
     <<: *pg
     container_name: sig_alajuela
+    hostname: alajuela
     ports: ["5444:5432"]
-    volumes: [alajuela_data:/var/lib/postgresql/data, *init]
+    volumes: [alajuela_data:/var/lib/postgresql/data, *init, *vistas]
   limon:
     <<: *pg
     container_name: sig_limon
+    hostname: limon
     ports: ["5445:5432"]
-    volumes: [limon_data:/var/lib/postgresql/data, *init]
+    volumes: [limon_data:/var/lib/postgresql/data, *init, *vistas]
 
 volumes:
   central_data:
