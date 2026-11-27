@@ -1,0 +1,7 @@
+*.qgz~
+*.qgs~
+__pycache__/
+respaldos/*.dump
+respaldos/*.tar
+respaldos/base/
+.env
