@@ -8,8 +8,9 @@ x-pg: &pg
     postgres -c wal_level=logical
              -c max_replication_slots=20
              -c max_wal_senders=20
+             -c max_logical_replication_workers=16
+             -c max_worker_processes=24
              -c max_prepared_transactions=10
-  restart: unless-stopped
 
 x-init: &init ./sql/01_esquemas_tablas.sql:/docker-entrypoint-initdb.d/20_esquemas_tablas.sql:ro
 
