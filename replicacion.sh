@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Configura la replicación lógica en 2 niveles (correr UNA vez, con los contenedores arriba)
 #   Nivel 1: cada campus publica su esquema  -> central se suscribe
-#   Nivel 2: central publica los otros campus -> cada campus se suscribe
+#   Nivel 2: central publica los otros campus + estilos -> cada campus se suscribe
 set -e
 
 CAMPUS="cartago sanjose sancarlos alajuela limon"
@@ -16,7 +16,13 @@ conn() { # cadena de conexión entre contenedores (nombre del servicio, puerto i
 
 echo "Esperando que los 6 nodos estén listos..."
 for n in central $CAMPUS; do
-  until docker exec "sig_$n" pg_isready -U postgres -d sig -q; do sleep 1; done
+  # Espera a que terminen los scripts de sql/ (la función login() es lo último que se crea).
+  # -h localhost: mientras inicializa, Postgres no acepta conexiones TCP.
+  until docker exec "sig_$n" psql -h localhost -U postgres -d sig -tAc \
+        "SELECT to_regprocedure('public.login(text,text)') IS NOT NULL" 2>/dev/null | grep -q t; do
+    sleep 2
+  done
+  echo "  $n listo"
 done
 
 echo "== Nivel 1: campus -> central =="
@@ -32,7 +38,8 @@ echo "== Nivel 2: central -> campus =="
 for c in $CAMPUS; do
   # Esquemas de los OTROS campus (no se le reenvía su propio esquema)
   otros=$(echo $CAMPUS | tr ' ' '\n' | grep -vx "$c" | paste -sd, -)
-  sql central "CREATE PUBLICATION pub_para_$c FOR TABLES IN SCHEMA $otros;"
+  # + los estilos de QGIS (layer_styles), que se definen solo en el central
+  sql central "CREATE PUBLICATION pub_para_$c FOR TABLES IN SCHEMA $otros, TABLE public.layer_styles;"
   sql "$c" "CREATE SUBSCRIPTION sub_central_$c CONNECTION '$(conn central)' PUBLICATION pub_para_$c;"
   echo "  central -> $c ($otros) OK"
 done
