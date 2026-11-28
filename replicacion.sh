@@ -25,6 +25,13 @@ for n in central $CAMPUS; do
   echo "  $n listo"
 done
 
+# Estilos de QGIS guardados en el repo (se cargan en el central y se replican a los campus)
+ESTILOS="$(dirname "$0")/estilos/layer_styles.sql"
+if [ -f "$ESTILOS" ]; then
+  docker exec -i sig_central psql -v ON_ERROR_STOP=1 -U postgres -d sig -q < "$ESTILOS"
+  echo "== Estilos cargados en el central =="
+fi
+
 echo "== Nivel 1: campus -> central =="
 for c in $CAMPUS; do
   # El campus comparte SOLO su propio esquema (los originales)
