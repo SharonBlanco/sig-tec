@@ -146,6 +146,13 @@ class SigTec:
         proyecto = QgsProject.instance()
         proyecto.setCrs(QgsCoordinateReferenceSystem(f"EPSG:{SRID}"))
 
+        # QGIS pide a PostgreSQL los valores por defecto (id con nextval, campus_id)
+        # al abrir el formulario, en vez de dejarlos en NULL
+        try:
+            proyecto.setFlag(Qgis.ProjectFlag.EvaluateDefaultValuesOnProviderSide, True)
+        except AttributeError:                       # QGIS 3 viejo
+            proyecto.setEvaluateDefaultValues(True)
+
         # Un solo grupo SIG-TEC: se borran los de sesiones anteriores (de cualquier campus)
         raiz = proyecto.layerTreeRoot()
         nombre_grupo = f"SIG-TEC - {d['campus']}"
