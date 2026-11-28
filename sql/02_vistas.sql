@@ -6,7 +6,7 @@ SET client_min_messages = warning;
 -- que junta los 5 campus. Solo se puede editar lo del campus local.
 -- =====================================================================
 
--- Se lee del hostname del contenedor (definido en el yml)
+-- ¿Qué nodo soy? Se lee del hostname del contenedor (definido en el yml)
 CREATE TABLE IF NOT EXISTS public.nodo_local (
     esquema   TEXT PRIMARY KEY,     -- 'sancarlos', 'central', ...
     campus_id INT                   -- NULL en el central (no edita)
@@ -88,13 +88,26 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION public.crear_vista(capa TEXT)
 RETURNS void AS $$
 DECLARE
-    consulta TEXT;
+    consulta  TEXT;
+    mi_campus INT;
+    mi_esq    TEXT;
 BEGIN
+    SELECT campus_id, esquema INTO mi_campus, mi_esq FROM public.nodo_local;
+
     SELECT string_agg(format('SELECT * FROM %I.%I', esquema, capa), ' UNION ALL ' ORDER BY campus_id)
     INTO consulta
     FROM public.campus;
 
     EXECUTE format('CREATE OR REPLACE VIEW public.%I AS %s', capa, consulta);
+
+    -- Valores por defecto en la vista: QGIS ve que id y campus_id se generan solos
+    -- (si no, marca id como obligatorio y no deja guardar)
+    IF mi_campus IS NOT NULL THEN
+        EXECUTE format('ALTER VIEW public.%I ALTER COLUMN id SET DEFAULT nextval(%L)',
+                       capa, mi_esq || '.seq_id');
+        EXECUTE format('ALTER VIEW public.%I ALTER COLUMN campus_id SET DEFAULT %s',
+                       capa, mi_campus);
+    END IF;
 
     EXECUTE format('DROP TRIGGER IF EXISTS trg_editar ON public.%I', capa);
     EXECUTE format('CREATE TRIGGER trg_editar INSTEAD OF INSERT OR UPDATE OR DELETE

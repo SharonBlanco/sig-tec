@@ -69,6 +69,8 @@ class SigTec:
     def __init__(self, iface):
         self.iface = iface
         self.accion = None
+        self.accion_campus = None
+        self.mi_campus = None      # esquema del campus del usuario conectado
 
     # --- QGIS llama a estos dos al activar / desactivar el plugin ---
     def initGui(self):
@@ -78,6 +80,14 @@ class SigTec:
         self.iface.addToolBarIcon(self.accion)
         self.iface.addPluginToDatabaseMenu("SIG-TEC", self.accion)
 
+        # Botón para volver a centrar el mapa en el campus del usuario
+        icono_campus = QgsApplication.getThemeIcon("/mActionZoomFullExtent.svg")
+        self.accion_campus = QAction(icono_campus, "SIG-TEC: Ir a mi campus", self.iface.mainWindow())
+        self.accion_campus.setEnabled(False)          # se activa al iniciar sesión
+        self.accion_campus.triggered.connect(lambda: self.zoom_campus(self.mi_campus))
+        self.iface.addToolBarIcon(self.accion_campus)
+        self.iface.addPluginToDatabaseMenu("SIG-TEC", self.accion_campus)
+
         # Mostrar el login automáticamente cuando QGIS termina de abrir
         self.iface.initializationCompleted.connect(self.ingresar)
 
@@ -86,8 +96,9 @@ class SigTec:
             self.iface.initializationCompleted.disconnect(self.ingresar)
         except (TypeError, RuntimeError):
             pass
-        self.iface.removeToolBarIcon(self.accion)
-        self.iface.removePluginDatabaseMenu("SIG-TEC", self.accion)
+        for a in (self.accion, self.accion_campus):
+            self.iface.removeToolBarIcon(a)
+            self.iface.removePluginDatabaseMenu("SIG-TEC", a)
 
     # --- Flujo principal ---
     def ingresar(self):
@@ -101,7 +112,9 @@ class SigTec:
         # 2. Cargar las capas del nodo del campus
         cargadas = self.cargar_capas(datos)
         self.cargar_mapa_base()
-        self.zoom_campus(datos["esquema"])
+        self.mi_campus = datos["esquema"]
+        self.accion_campus.setEnabled(True)
+        self.zoom_campus(self.mi_campus)
 
         # Todo vive en la base de datos: no hace falta guardar el proyecto
         proyecto = QgsProject.instance()
@@ -133,11 +146,11 @@ class SigTec:
         proyecto = QgsProject.instance()
         proyecto.setCrs(QgsCoordinateReferenceSystem(f"EPSG:{SRID}"))
 
-        # Un grupo por sesión; si ya existía se reemplaza
+        # Un solo grupo SIG-TEC: se borran los de sesiones anteriores (de cualquier campus)
         raiz = proyecto.layerTreeRoot()
         nombre_grupo = f"SIG-TEC - {d['campus']}"
-        viejo = raiz.findGroup(nombre_grupo)
-        if viejo:
+        for viejo in [g for g in raiz.children()
+                      if hasattr(g, "findLayerIds") and g.name().startswith("SIG-TEC - ")]:
             proyecto.removeMapLayers(viejo.findLayerIds())
             raiz.removeChildNode(viejo)
         grupo = raiz.insertGroup(0, nombre_grupo)
