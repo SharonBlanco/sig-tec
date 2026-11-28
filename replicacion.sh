@@ -32,6 +32,21 @@ if [ -f "$ESTILOS" ]; then
   echo "== Estilos cargados en el central =="
 fi
 
+# Datos de cada campus guardados en el repo (se cargan en su nodo y luego se replican)
+for c in $CAMPUS; do
+  DATOS="$(dirname "$0")/datos/$c.sql"
+  if [ -f "$DATOS" ]; then
+    docker exec -i "sig_$c" psql -v ON_ERROR_STOP=1 -U postgres -d sig -q < "$DATOS" >/dev/null
+    echo "== Datos cargados en $c =="
+  fi
+done
+
+# Huella de los archivos cargados: exportar_datos.sh la usa para no pisar datos de otros
+HUELLA=$(cat "$(dirname "$0")"/datos/*.sql "$(dirname "$0")"/estilos/layer_styles.sql 2>/dev/null | sha256sum | cut -d' ' -f1)
+sql central "CREATE TABLE IF NOT EXISTS public.sync_datos (id INT PRIMARY KEY DEFAULT 1, huella TEXT, fecha TIMESTAMP DEFAULT now());
+             INSERT INTO public.sync_datos (id, huella) VALUES (1, '$HUELLA')
+             ON CONFLICT (id) DO UPDATE SET huella = EXCLUDED.huella, fecha = now();"
+
 echo "== Nivel 1: campus -> central =="
 for c in $CAMPUS; do
   # El campus comparte SOLO su propio esquema (los originales)
