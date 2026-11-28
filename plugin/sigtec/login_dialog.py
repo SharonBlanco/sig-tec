@@ -1,13 +1,21 @@
 """Ventana de ingreso de SIG-TEC (degradado rosado -> celeste)."""
 try:
     from qgis.PyQt.QtCore import Qt, QSettings, QSize
-    from qgis.PyQt.QtGui import QPixmap, QFont
+    from qgis.PyQt.QtGui import QPixmap, QFont, QIcon
+    try:
+        from qgis.PyQt.QtGui import QAction
+    except ImportError:
+        from qgis.PyQt.QtWidgets import QAction
     from qgis.PyQt.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel,
                                      QLineEdit, QPushButton, QCheckBox, QMessageBox,
                                      QWidget)
 except ImportError:  # para probar la ventana fuera de QGIS
     from PyQt5.QtCore import Qt, QSettings, QSize
-    from PyQt5.QtGui import QPixmap, QFont
+    from PyQt5.QtGui import QPixmap, QFont, QIcon
+    try:
+        from PyQt5.QtGui import QAction
+    except ImportError:
+        from PyQt5.QtWidgets import QAction
     from PyQt5.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel,
                                  QLineEdit, QPushButton, QCheckBox, QMessageBox,
                                      QWidget)
@@ -24,6 +32,14 @@ ICONO_USUARIO_PEQ = f"""<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
 ICONO_CANDADO = f"""<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='{AZUL}'>
  <path d='M7 10 V7 a5 5 0 0 1 10 0 v3 h-2.2 V7 a2.8 2.8 0 0 0 -5.6 0 v3 z'/>
  <rect x='4' y='10' width='16' height='12' rx='2'/></svg>"""
+
+ICONO_OJO = f"""<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'
+ stroke='{AZUL}' stroke-width='2'><path d='M1 12 C4 6 8 4 12 4 C16 4 20 6 23 12 C20 18 16 20 12 20 C8 20 4 18 1 12 z'/>
+ <circle cx='12' cy='12' r='3.5'/></svg>"""
+
+ICONO_OJO_TACHADO = f"""<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'
+ stroke='{AZUL}' stroke-width='2'><path d='M1 12 C4 6 8 4 12 4 C16 4 20 6 23 12 C20 18 16 20 12 20 C8 20 4 18 1 12 z'/>
+ <circle cx='12' cy='12' r='3.5'/><line x1='3' y1='21' x2='21' y2='3'/></svg>"""
 
 ESTILO = f"""
 QDialog#login {{
@@ -101,6 +117,11 @@ class LoginDialog(QDialog):
         self.clave.setPlaceholderText("Contraseña")
         self.clave.setEchoMode(QLineEdit.EchoMode.Password)
 
+        # Ojo dentro del campo para ver / ocultar la contraseña
+        self.ver_clave = QAction(QIcon(svg(ICONO_OJO, 20)), "Mostrar contraseña", self)
+        self.ver_clave.triggered.connect(self.alternar_clave)
+        self.clave.addAction(self.ver_clave, QLineEdit.ActionPosition.TrailingPosition)
+
         # Recordarme / olvidó contraseña
         self.recordar = QCheckBox("Recordarme")
         olvido = QLabel("<i><a href='#' style='color:%s; text-decoration:none'>"
@@ -165,6 +186,17 @@ class LoginDialog(QDialog):
         contenedor = QWidget()
         contenedor.setLayout(caja)
         return contenedor
+
+    def alternar_clave(self):
+        visible = self.clave.echoMode() == QLineEdit.EchoMode.Normal
+        if visible:
+            self.clave.setEchoMode(QLineEdit.EchoMode.Password)
+            self.ver_clave.setIcon(QIcon(svg(ICONO_OJO, 20)))
+            self.ver_clave.setToolTip("Mostrar contraseña")
+        else:
+            self.clave.setEchoMode(QLineEdit.EchoMode.Normal)
+            self.ver_clave.setIcon(QIcon(svg(ICONO_OJO_TACHADO, 20)))
+            self.ver_clave.setToolTip("Ocultar contraseña")
 
     def validar(self):
         if not self.usuario.text().strip() or not self.clave.text():

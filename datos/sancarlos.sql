@@ -39,6 +39,7 @@ INSERT INTO sancarlos.carreteras (id, campus_id, nombre, tipo, superficie, geom)
 -- Data for Name: edificios; Type: TABLE DATA; Schema: sancarlos; Owner: postgres
 --
 
+INSERT INTO sancarlos.edificios (id, campus_id, nombre, codigo, area, pisos, geom) VALUES (3000003, 3, 'Oficina de Compu', '', NULL, 2, '0103000020F71400000100000005000000F627EED0671B1B41040D0BC8B17B31415C2C170EC71B1B41D384F76D847B3141C036BF06241C1B41D00D3607817B31412E9E84F89B1B1B418C39AE26B97B3141F627EED0671B1B41040D0BC8B17B3141');
 
 
 --
@@ -69,7 +70,7 @@ INSERT INTO sancarlos.carreteras (id, campus_id, nombre, tipo, superficie, geom)
 -- Name: seq_id; Type: SEQUENCE SET; Schema: sancarlos; Owner: postgres
 --
 
-SELECT pg_catalog.setval('sancarlos.seq_id', 3000002, true);
+SELECT pg_catalog.setval('sancarlos.seq_id', 3000003, true);
 
 
 --
