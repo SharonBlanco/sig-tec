@@ -11,8 +11,9 @@ try:                                   # QGIS 4 / Qt6: QAction está en QtGui
 except ImportError:                    # QGIS 3 / Qt5: QAction está en QtWidgets
     from qgis.PyQt.QtWidgets import QAction
 from qgis.core import (QgsApplication, QgsProject, QgsProviderRegistry,
-                       QgsDataSourceUri, QgsVectorLayer,
-                       QgsCoordinateReferenceSystem, Qgis)
+                       QgsDataSourceUri, QgsVectorLayer, QgsRasterLayer,
+                       QgsCoordinateReferenceSystem, QgsCoordinateTransform,
+                       QgsPointXY, QgsRectangle, Qgis)
 
 # ---------------- Configuración ----------------
 CENTRAL = {"host": "localhost", "port": "5440", "dbname": "sig"}
@@ -21,6 +22,24 @@ DB_PASS = "postgres"
 SRID = 5367                   # CRTM05
 
 from .login_dialog import LoginDialog
+
+# Centro de cada campus (latitud, longitud en WGS84) para el zoom inicial
+CENTRO_CAMPUS = {
+    "cartago":   (9.855542480892593, -83.91242185331632),
+    "sanjose":   (9.938340721922957, -84.07538483292504),
+    "sancarlos": (10.3626, -84.5104),
+    "alajuela":  (10.011490661365611, -84.2062897445724),
+    "limon":     (9.998581766248677, -83.03368488239973),
+}
+RADIO_ZOOM = 400   # metros alrededor del centro
+
+# Mapas base (XYZ). El primero queda visible.
+MAPAS_BASE = [
+    ("Satélite (Esri)",
+     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"),
+    ("OpenStreetMap",
+     "https://tile.openstreetmap.org/{z}/{x}/{y}.png"),
+]
 
 # Orden de dibujo: lo primero queda arriba (puntos sobre líneas sobre polígonos)
 CAPAS = [
@@ -72,27 +91,23 @@ class SigTec:
 
     # --- Flujo principal ---
     def ingresar(self):
-        dlg = LoginDialog(self.iface.mainWindow())
+        # La ventana valida por dentro: si falla, muestra el error y sigue abierta
+        dlg = LoginDialog(self.autenticar, self.iface.mainWindow())
         if not (dlg.exec() if hasattr(dlg, "exec") else dlg.exec_()):
             return
-
-        usuario, clave = dlg.usuario.text().strip(), dlg.clave.text()
-
-        # 1. Autenticación contra el central
-        try:
-            datos = self.autenticar(usuario, clave)
-        except Exception as e:
-            QMessageBox.critical(self.iface.mainWindow(), "SIG-TEC",
-                                 f"No se pudo conectar al servidor central:\n{e}")
-            return
-
-        if datos is None:
-            QMessageBox.warning(self.iface.mainWindow(), "SIG-TEC",
-                                "Usuario o contraseña incorrectos.")
-            return
+        datos = dlg.datos
+        usuario = dlg.usuario.text().strip()
 
         # 2. Cargar las capas del nodo del campus
         cargadas = self.cargar_capas(datos)
+        self.cargar_mapa_base()
+        self.zoom_campus(datos["esquema"])
+
+        # Todo vive en la base de datos: no hace falta guardar el proyecto
+        proyecto = QgsProject.instance()
+        if not proyecto.fileName():
+            proyecto.setTitle(f"SIG-TEC - {datos['campus']}")
+        proyecto.setDirty(False)
         self.iface.messageBar().pushMessage(
             "SIG-TEC",
             f"Bienvenido {usuario}: conectado a {datos['campus']} "
@@ -143,3 +158,32 @@ class SigTec:
             grupo.addLayer(capa)
             cargadas += 1
         return cargadas
+
+    def cargar_mapa_base(self):
+        """Agrega los mapas base al fondo (una sola vez por proyecto)."""
+        proyecto = QgsProject.instance()
+        raiz = proyecto.layerTreeRoot()
+        if raiz.findGroup("Mapa base"):
+            return
+        grupo = raiz.addGroup("Mapa base")   # addGroup: queda al fondo
+        for i, (nombre, url) in enumerate(MAPAS_BASE):
+            fuente = f"type=xyz&url={url.replace('&', '%26')}&zmin=0&zmax=19"
+            capa = QgsRasterLayer(fuente, nombre, "wms")
+            if not capa.isValid():
+                continue
+            proyecto.addMapLayer(capa, False)
+            nodo = grupo.addLayer(capa)
+            nodo.setItemVisibilityChecked(i == 0)
+
+    def zoom_campus(self, esquema):
+        if esquema not in CENTRO_CAMPUS:
+            return
+        lat, lon = CENTRO_CAMPUS[esquema]
+        transf = QgsCoordinateTransform(QgsCoordinateReferenceSystem("EPSG:4326"),
+                                        QgsCoordinateReferenceSystem(f"EPSG:{SRID}"),
+                                        QgsProject.instance())
+        c = transf.transform(QgsPointXY(lon, lat))
+        canvas = self.iface.mapCanvas()
+        canvas.setExtent(QgsRectangle(c.x() - RADIO_ZOOM, c.y() - RADIO_ZOOM,
+                                      c.x() + RADIO_ZOOM, c.y() + RADIO_ZOOM))
+        canvas.refresh()

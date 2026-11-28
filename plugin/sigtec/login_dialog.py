@@ -66,8 +66,11 @@ def svg(codigo, lado):
 
 
 class LoginDialog(QDialog):
-    def __init__(self, parent=None):
+    def __init__(self, autenticar=None, parent=None):
+        """autenticar(usuario, clave) -> dict con los datos del campus, o None."""
         super().__init__(parent)
+        self.autenticar = autenticar
+        self.datos = None
         self.setObjectName("login")
         self.setWindowTitle("SIG-TEC")
         self.setFixedSize(520, 560)
@@ -167,6 +170,20 @@ class LoginDialog(QDialog):
         if not self.usuario.text().strip() or not self.clave.text():
             QMessageBox.warning(self, "SIG-TEC", "Ingrese usuario y contraseña.")
             return
-        QSettings().setValue("sigtec/usuario",
-                             self.usuario.text().strip() if self.recordar.isChecked() else "")
+        usuario, clave = self.usuario.text().strip(), self.clave.text()
+
+        if self.autenticar is not None:
+            try:
+                self.datos = self.autenticar(usuario, clave)
+            except Exception as e:
+                QMessageBox.critical(self, "SIG-TEC",
+                                     f"No se pudo conectar al servidor central:\n{e}")
+                return                      # la ventana sigue abierta
+            if self.datos is None:
+                QMessageBox.warning(self, "SIG-TEC", "Usuario o contraseña incorrectos.")
+                self.clave.clear()
+                self.clave.setFocus()
+                return                      # la ventana sigue abierta
+
+        QSettings().setValue("sigtec/usuario", usuario if self.recordar.isChecked() else "")
         self.accept()
