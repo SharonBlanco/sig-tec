@@ -1,0 +1,5 @@
+# Los scripts deben quedar con fin de línea de Linux (LF), aunque se
+# clone en Windows; si no, bash da errores como $'\r': command not found
+*.sh  text eol=lf
+*.sql text eol=lf
+*.yml text eol=lf
