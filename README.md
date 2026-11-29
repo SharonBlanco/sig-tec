@@ -20,17 +20,18 @@ Sistema de 6 nodos PostgreSQL + PostGIS (un central y cinco campus) con replicac
 9. [Problemas comunes](#9-problemas-comunes)
 10. [Referencia rápida](#10-referencia-rápida)
 11. [Transacciones distribuidas, respaldos y recuperación](#11-transacciones-distribuidas-respaldos-y-recuperación)
+12. [Seguridad y permisos](#12-seguridad-y-permisos)
 
 ---
 
 ## 1. Requisitos
 
-| Programa                  | Versión                             | Para qué                     |
-| ------------------------- | ----------------------------------- | ---------------------------- |
-| Linux (probado en Ubuntu) | —                                   | Los scripts son de Bash      |
-| Docker + Docker Compose   | Compose v2 (`docker compose`)       | Los 6 nodos de base de datos |
-| QGIS                      | 3.16 o superior (probado en QGIS 4) | Interfaz de usuario          |
-| Git                       | cualquiera                          | Control de versiones         |
+| Programa | Versión | Para qué |
+|---|---|---|
+| Linux (probado en Ubuntu) | — | Los scripts son de Bash |
+| Docker + Docker Compose | Compose v2 (`docker compose`) | Los 6 nodos de base de datos |
+| QGIS | 3.16 o superior (probado en QGIS 4) | Interfaz de usuario |
+| Git | cualquiera | Control de versiones |
 
 > En Windows, correr los scripts desde **WSL** o **Git Bash**.
 
@@ -81,6 +82,7 @@ sig-tec/
 ├── replicacion.sh            # Publicaciones/suscripciones + carga de datos y estilos
 ├── exportar_datos.sh         # Guarda datos y estilos de tu Docker en el repo
 ├── instalar_plugin.sh        # Instala y activa el plugin en QGIS
+├── aplicar_seguridad.sh      # Aplica 04_seguridad.sql en nodos ya creados
 ├── transferir.sh             # Transacción distribuida 2PC: pasa un objeto de un campus a otro
 ├── pendientes_2pc.sh         # Termina transacciones 2PC que quedaron a medias
 ├── respaldo.sh               # Respaldos lógico (pg_dump) y físico (pg_basebackup)
@@ -96,7 +98,8 @@ sig-tec/
 ├── sql/                      # Se ejecutan SOLOS al crear cada nodo (en orden)
 │   ├── 01_esquemas_tablas.sql   # Esquemas por campus, 8 capas, secuencias, índices GIST
 │   ├── 02_vistas.sql            # Vistas distribuidas + disparador INSTEAD OF
-│   └── 03_central.sql           # layer_styles, usuarios, nodos y función login()
+│   ├── 03_central.sql           # layer_styles, usuarios, nodos y función login()
+│   └── 04_seguridad.sql         # Copias de solo lectura y usuarios sin superusuario
 ├── plugin/sigtec/            # Complemento PyQGIS
 │   ├── __init__.py
 │   ├── metadata.txt
@@ -113,16 +116,16 @@ sig-tec/
 
 ### Nodos
 
-| Nodo       | Contenedor      | Puerto (desde tu PC) | `campus_id` | Rango de ids |
-| ---------- | --------------- | -------------------- | ----------- | ------------ |
-| Central    | `sig_central`   | **5440**             | —           | —            |
-| Cartago    | `sig_cartago`   | **5441**             | 1           | 1 000 001 …  |
-| San José   | `sig_sanjose`   | **5442**             | 2           | 2 000 001 …  |
-| San Carlos | `sig_sancarlos` | **5443**             | 3           | 3 000 001 …  |
-| Alajuela   | `sig_alajuela`  | **5444**             | 4           | 4 000 001 …  |
-| Limón      | `sig_limon`     | **5445**             | 5           | 5 000 001 …  |
+| Nodo | Contenedor | Puerto (desde tu PC) | `campus_id` | Rango de ids |
+|---|---|---|---|---|
+| Central | `sig_central` | **5440** | — | — |
+| Cartago | `sig_cartago` | **5441** | 1 | 1 000 001 … |
+| San José | `sig_sanjose` | **5442** | 2 | 2 000 001 … |
+| San Carlos | `sig_sancarlos` | **5443** | 3 | 3 000 001 … |
+| Alajuela | `sig_alajuela` | **5444** | 4 | 4 000 001 … |
+| Limón | `sig_limon` | **5445** | 5 | 5 000 001 … |
 
-Todos usan base `sig`, usuario `postgres`, contraseña `postgres`.
+Todos usan base `sig`. El administrador entra con usuario y contraseña `postgres`; el complemento de QGIS usa usuarios sin privilegios (ver [sección 12](#12-seguridad-y-permisos)).
 Entre contenedores se conectan por nombre de servicio y puerto 5432 (por ejemplo `host=sancarlos port=5432`).
 
 ### Replicación en dos niveles
@@ -150,19 +153,18 @@ flowchart LR
 
 Cada nodo tiene los 5 esquemas (`cartago`, `sanjose`, `sancarlos`, `alajuela`, `limon`) con las mismas 8 capas. En cada nodo, el esquema propio tiene los originales y los demás son copias.
 
-| Capa             | Geometría  | Atributos                               |
-| ---------------- | ---------- | --------------------------------------- |
-| `edificios`      | Polygon    | nombre, codigo, area, pisos             |
-| `carreteras`     | LineString | nombre, tipo, superficie                |
-| `aceras`         | LineString | material, ancho, condicion              |
-| `parqueos`       | Polygon    | nombre, capacidad, tipo, disponibilidad |
-| `zonas_verdes`   | Polygon    | nombre, area, tipo_vegetacion           |
-| `puntos_interes` | Point      | nombre, tipo, descripcion               |
-| `iluminacion`    | Point      | codigo, potencia, estado                |
-| `accesibilidad`  | LineString | tipo, descripcion                       |
+| Capa | Geometría | Atributos |
+|---|---|---|
+| `edificios` | Polygon | nombre, codigo, area, pisos |
+| `carreteras` | LineString | nombre, tipo, superficie |
+| `aceras` | LineString | material, ancho, condicion |
+| `parqueos` | Polygon | nombre, capacidad, tipo, disponibilidad |
+| `zonas_verdes` | Polygon | nombre, area, tipo_vegetacion |
+| `puntos_interes` | Point | nombre, tipo, descripcion |
+| `iluminacion` | Point | codigo, potencia, estado |
+| `accesibilidad` | LineString | tipo, descripcion |
 
 Todas las capas tienen además:
-
 - `id`: identificador global. Cada campus usa su propia secuencia, que empieza en `campus_id × 1 000 000 + 1`, así que los ids nunca chocan entre campus.
 - `campus_id`: campus dueño, con un `CHECK` que impide poner otro valor.
 - `geom`: geometría en **EPSG:5367 (CRTM05)**, el sistema oficial de Costa Rica, con índice espacial GIST.
@@ -188,7 +190,7 @@ Todas las capas tienen además:
 - Las vistas tienen valores por defecto: `id` usa la secuencia del campus y `campus_id` el campus local. Así QGIS sabe que se generan solos.
 - **Disparador `INSTEAD OF`** (`editar_capa`), que se ejecuta cuando QGIS inserta, actualiza o borra en la vista:
   - Si el objeto es **del campus local**, hace el cambio en el esquema propio y la replicación lo lleva al resto.
-  - Si es **de otro campus**, da el error _"No puede editar datos de Campus …"_.
+  - Si es **de otro campus**, da el error *"No puede editar datos de Campus …"*.
   - En el **central**, todo es de solo consulta.
   - No permite cambiar el `id` ni el `campus_id` de un objeto.
 
@@ -202,13 +204,13 @@ Todas las capas tienen además:
 
 **Usuarios de prueba** (la contraseña es el usuario + `123`):
 
-| Usuario     | Contraseña     | Campus     |
-| ----------- | -------------- | ---------- |
-| `cartago`   | `cartago123`   | Cartago    |
-| `sanjose`   | `sanjose123`   | San José   |
+| Usuario | Contraseña | Campus |
+|---|---|---|
+| `cartago` | `cartago123` | Cartago |
+| `sanjose` | `sanjose123` | San José |
 | `sancarlos` | `sancarlos123` | San Carlos |
-| `alajuela`  | `alajuela123`  | Alajuela   |
-| `limon`     | `limon123`     | Limón      |
+| `alajuela` | `alajuela123` | Alajuela |
+| `limon` | `limon123` | Limón |
 
 ### `replicacion.sh`
 
@@ -222,16 +224,14 @@ Se corre **una vez** después de `docker compose up -d` con volúmenes nuevos.
 ### Plugin PyQGIS (`plugin/sigtec/`)
 
 Al abrir QGIS:
-
 1. Aparece la ventana de login. Si la contraseña es incorrecta, la ventana sigue abierta para reintentar.
 2. Valida con `login()` en el central (puerto 5440).
 3. Se conecta al nodo del campus del usuario.
-4. Agrega las 8 vistas en un grupo _"SIG-TEC - Campus …"_ con los estilos guardados en la base.
+4. Agrega las 8 vistas en un grupo *"SIG-TEC - Campus …"* con los estilos guardados en la base.
 5. Agrega el mapa base: satélite de Esri y OpenStreetMap, este último apagado.
 6. Hace zoom al campus.
 
 En el menú **Database → SIG-TEC** están:
-
 - **Ingresar**: cambiar de usuario.
 - **Ir a mi campus**: volver a centrar el mapa.
 
@@ -243,22 +243,21 @@ No hace falta guardar el proyecto de QGIS: todo se vuelve a armar al iniciar ses
 
 ### Dibujar un objeto
 
-1. En el panel **Layers**, seleccioná la capa, por ejemplo _Carreteras_.
-2. Activá la edición con el **lápiz** (_Toggle Editing_).
+1. En el panel **Layers**, seleccioná la capa, por ejemplo *Carreteras*.
+2. Activá la edición con el **lápiz** (*Toggle Editing*).
 3. Elegí la herramienta según la capa:
 
-   | Capas                             | Herramienta           | Cómo se termina |
-   | --------------------------------- | --------------------- | --------------- |
-   | Carreteras, Aceras, Accesibilidad | _Add Line Feature_    | Clic derecho    |
-   | Edificios, Parqueos, Zonas verdes | _Add Polygon Feature_ | Clic derecho    |
-   | Iluminación, Puntos de interés    | _Add Point Feature_   | Un clic         |
+   | Capas | Herramienta | Cómo se termina |
+   |---|---|---|
+   | Carreteras, Aceras, Accesibilidad | *Add Line Feature* | Clic derecho |
+   | Edificios, Parqueos, Zonas verdes | *Add Polygon Feature* | Clic derecho |
+   | Iluminación, Puntos de interés | *Add Point Feature* | Un clic |
 
 4. En el formulario, **no toques `id` ni `campus_id`**: ya vienen llenos. Completá el resto y dale **OK**.
 5. **Guardá** con **Save Layer Edits**, el disquete al lado del lápiz.
    > Mientras no guardes, los cambios quedan pendientes en QGIS y **no llegan a la base**.
 
 Atajos útiles:
-
 - **Backspace** borra el último punto mientras dibujás.
 - **Ctrl+Z** deshace.
 - Arrastrar con la **rueda del mouse** mueve el mapa.
@@ -266,10 +265,9 @@ Atajos útiles:
 ### Cambiar estilos
 
 Los estilos se editan **en el central**:
-
-1. Conectate al central por _Layer → Add Layer → Add PostgreSQL Layer_: `localhost`, puerto `5440`, base `sig`, usuario y contraseña `postgres`.
+1. Conectate al central por *Layer → Add Layer → Add PostgreSQL Layer*: `localhost`, puerto `5440`, base `sig`, usuario y contraseña `postgres`.
 2. Agregá la vista y cambiale la simbología.
-3. En Propiedades, botón **Style → Save Style… → In datasource database**, y marcá _Use as default style_.
+3. En Propiedades, botón **Style → Save Style… → In datasource database**, y marcá *Use as default style*.
 4. Corré `./exportar_datos.sh` para guardarlo en el repo.
 
 ---
@@ -370,17 +368,17 @@ docker exec sig_sancarlos psql -U postgres -d sig -c "SELECT f_table_name, style
 
 ## 9. Problemas comunes
 
-| Problema                                                        | Causa / solución                                                                                                                |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `replicacion.sh`: `schema "cartago" does not exist`             | Usaste una versión vieja del script. La actual espera a que los nodos terminen de inicializarse.                                |
-| `replicacion.sh`: `... already exists`                          | Ya se había corrido. Para repetir, empezá de cero: `docker compose down -v && docker compose up -d && ./replicacion.sh`.        |
-| `Permission denied` al correr un `.sh`                          | `chmod +x *.sh scripts/*.sh`                                                                                                    |
-| El plugin no aparece en QGIS                                    | Cerrá QGIS y corré `./instalar_plugin.sh`. Revisá que `plugin/sigtec/` tenga `__init__.py` (con dos guiones bajos a cada lado). |
-| El plugin sale en rojo (_broken_)                               | Hacé clic sobre él en _Plugins → Manage_ para ver el error. También en _View → Panels → Log Messages → Python_.                 |
-| En el formulario, `id` sale en NULL y **OK** está deshabilitado | Las vistas no tienen los valores por defecto. Aplicá `02_vistas.sql` de nuevo (ver abajo) y reiniciá QGIS.                      |
-| Dibujé pero no aparece en la base                               | Faltó **Save Layer Edits** (el disquete).                                                                                       |
-| QGIS pregunta si guardar el proyecto                            | No hace falta: dale **Discard**.                                                                                                |
-| Cambié un `.sql` y no se aplica                                 | Los archivos de `sql/` solo corren al crear los nodos. Empezá de cero, o aplicalo encima (ver abajo).                           |
+| Problema | Causa / solución |
+|---|---|
+| `replicacion.sh`: `schema "cartago" does not exist` | Usaste una versión vieja del script. La actual espera a que los nodos terminen de inicializarse. |
+| `replicacion.sh`: `... already exists` | Ya se había corrido. Para repetir, empezá de cero: `docker compose down -v && docker compose up -d && ./replicacion.sh`. |
+| `Permission denied` al correr un `.sh` | `chmod +x *.sh scripts/*.sh` |
+| El plugin no aparece en QGIS | Cerrá QGIS y corré `./instalar_plugin.sh`. Revisá que `plugin/sigtec/` tenga `__init__.py` (con dos guiones bajos a cada lado). |
+| El plugin sale en rojo (*broken*) | Hacé clic sobre él en *Plugins → Manage* para ver el error. También en *View → Panels → Log Messages → Python*. |
+| En el formulario, `id` sale en NULL y **OK** está deshabilitado | Las vistas no tienen los valores por defecto. Aplicá `02_vistas.sql` de nuevo (ver abajo) y reiniciá QGIS. |
+| Dibujé pero no aparece en la base | Faltó **Save Layer Edits** (el disquete). |
+| QGIS pregunta si guardar el proyecto | No hace falta: dale **Discard**. |
+| Cambié un `.sql` y no se aplica | Los archivos de `sql/` solo corren al crear los nodos. Empezá de cero, o aplicalo encima (ver abajo). |
 
 ### Aplicar `02_vistas.sql` sin borrar datos
 
@@ -390,6 +388,7 @@ Se puede correr varias veces sin problema:
 for n in central cartago sanjose sancarlos alajuela limon; do
   docker exec -i sig_$n psql -v ON_ERROR_STOP=1 -U postgres -d sig -q < sql/02_vistas.sql && echo "$n OK"
 done
+./aplicar_seguridad.sh   # 02_vistas.sql quita el SECURITY DEFINER del disparador: hay que reaplicar la seguridad
 ```
 
 ### Ver errores de un nodo
@@ -424,6 +423,7 @@ docker exec -it sig_sancarlos psql -U postgres -d sig
 
 - [x] Transacciones distribuidas (2PC) entre campus (sección 11).
 - [x] Respaldos: `pg_dump`, `pg_basebackup`, PITR con WAL y prueba de recuperación ante una falla simulada (sección 11).
+- [x] Copias de solo lectura, usuarios sin superusuario y estilos predeterminados (sección 12).
 - [ ] Documentación final y video (máximo 10 min).
 
 ---
@@ -432,13 +432,13 @@ docker exec -it sig_sancarlos psql -U postgres -d sig
 
 ### Configuración que lo habilita (`docker-compose.yml`)
 
-| Parámetro                             | Para qué                                                                                |
-| ------------------------------------- | --------------------------------------------------------------------------------------- |
-| `max_prepared_transactions=10`        | Permite `PREPARE TRANSACTION` (2PC)                                                     |
-| `archive_mode=on` + `archive_command` | Cada segmento de WAL lleno se copia a `/archivo_wal`                                    |
-| `archive_timeout=60`                  | Fuerza el archivado al menos cada minuto, aunque haya poca actividad                    |
-| volumen `<nodo>_wal`                  | El archivo de WAL vive en un volumen aparte: sobrevive si se pierde el volumen de datos |
-| `timezone=America/Costa_Rica`         | Las horas de la base (y del PITR) son las de Costa Rica                                 |
+| Parámetro | Para qué |
+|---|---|
+| `max_prepared_transactions=10` | Permite `PREPARE TRANSACTION` (2PC) |
+| `archive_mode=on` + `archive_command` | Cada segmento de WAL lleno se copia a `/archivo_wal` |
+| `archive_timeout=60` | Fuerza el archivado al menos cada minuto, aunque haya poca actividad |
+| volumen `<nodo>_wal` | El archivo de WAL vive en un volumen aparte: sobrevive si se pierde el volumen de datos |
+| `timezone=America/Costa_Rica` | Las horas de la base (y del PITR) son las de Costa Rica |
 
 > Si ya tenían los nodos levantados, basta `docker compose up -d`: Docker recrea los contenedores con la nueva configuración y **conserva los datos**.
 
@@ -450,13 +450,13 @@ docker exec -it sig_sancarlos psql -U postgres -d sig
 ./transferir.sh edificios 3000003 cartago        # capa, id, campus destino
 ```
 
-| Paso                 | Qué hace                                                                                                                |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Bitácora             | El central (coordinador) anota la transacción en `public.bitacora_2pc`                                                  |
-| Fase 1 en el origen  | `BEGIN; DELETE …; PREPARE TRANSACTION 'gid'`                                                                            |
-| Fase 1 en el destino | `BEGIN; INSERT …` (con un id nuevo del rango del destino) `; PREPARE TRANSACTION 'gid'`                                 |
-| Decisión             | Si las dos prepararon bien, se anota `CONFIRMANDO` en la bitácora. Si una falló, se hace `ROLLBACK PREPARED` en la otra |
-| Fase 2               | `COMMIT PREPARED 'gid'` en los dos nodos                                                                                |
+| Paso | Qué hace |
+|---|---|
+| Bitácora | El central (coordinador) anota la transacción en `public.bitacora_2pc` |
+| Fase 1 en el origen | `BEGIN; DELETE …; PREPARE TRANSACTION 'gid'` |
+| Fase 1 en el destino | `BEGIN; INSERT …` (con un id nuevo del rango del destino) `; PREPARE TRANSACTION 'gid'` |
+| Decisión | Si las dos prepararon bien, se anota `CONFIRMANDO` en la bitácora. Si una falló, se hace `ROLLBACK PREPARED` en la otra |
+| Fase 2 | `COMMIT PREPARED 'gid'` en los dos nodos |
 
 Después, la replicación lógica lleva el cambio al central y a los demás campus.
 
@@ -470,7 +470,6 @@ Opciones para la demostración:
 ```
 
 Una transacción preparada **sobrevive a un reinicio** del servidor. `pendientes_2pc.sh` consulta la bitácora y aplica la decisión del coordinador:
-
 - `CONFIRMANDO`: hace `COMMIT PREPARED`.
 - Cualquier otro estado: hace `ROLLBACK PREPARED`.
 
@@ -483,14 +482,14 @@ Una transacción preparada **sobrevive a un reinicio** del servidor. `pendientes
 ./respaldo.sh lista           # respaldos existentes y WAL archivado por nodo
 ```
 
-| Mecanismo          | Implementación                                                                                                    |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| Respaldo lógico    | `pg_dump -Fc` de la base completa (`<nodo>.dump`) y del esquema propio del campus en SQL (`<campus>_esquema.sql`) |
-| Respaldo físico    | `pg_basebackup -Ft -X fetch`: copia binaria de todo el nodo                                                       |
-| WAL                | Archivado continuo en el volumen `<nodo>_wal`                                                                     |
-| PITR               | `restaurar_nodo.sh --hasta "fecha hora"`                                                                          |
-| Replicación lógica | `resincronizar.sh` y `recuperar_desde_central.sh`                                                                 |
-| Pruebas            | `simular_falla.sh` y las secciones de abajo                                                                       |
+| Mecanismo | Implementación |
+|---|---|
+| Respaldo lógico | `pg_dump -Fc` de la base completa (`<nodo>.dump`) y del esquema propio del campus en SQL (`<campus>_esquema.sql`) |
+| Respaldo físico | `pg_basebackup -Ft -X fetch`: copia binaria de todo el nodo |
+| WAL | Archivado continuo en el volumen `<nodo>_wal` |
+| PITR | `restaurar_nodo.sh --hasta "fecha hora"` |
+| Replicación lógica | `resincronizar.sh` y `recuperar_desde_central.sh` |
+| Pruebas | `simular_falla.sh` y las secciones de abajo |
 
 Para comprobar un respaldo lógico sin tocar la base en uso:
 
@@ -513,11 +512,10 @@ docker exec sig_sancarlos psql -U postgres -d sig -c "DELETE FROM edificios WHER
 ```
 
 `restaurar_nodo.sh` hace lo siguiente:
-
 1. Detiene el nodo y borra su carpeta de datos.
 2. Extrae el respaldo físico.
 3. Configura `restore_command`, `recovery_target_time` y `recovery.signal`.
-4. Arranca el nodo. PostgreSQL reaplica el WAL archivado **hasta esa hora** y se promueve en una nueva _timeline_.
+4. Arranca el nodo. PostgreSQL reaplica el WAL archivado **hasta esa hora** y se promueve en una nueva *timeline*.
 5. Llama a `resincronizar.sh`.
 
 ### Prueba 2: pérdida total de un nodo
@@ -535,7 +533,6 @@ Hay dos formas de recuperarlo:
 ```
 
 La opción B aprovecha la replicación lógica. Por el Nivel 1, el central tiene una copia de los datos originales de cada campus, así que:
-
 1. Se crea un nodo nuevo y vacío.
 2. Se le suscribe temporalmente al esquema `sancarlos` del central.
 3. Se ajusta la secuencia de ids.
@@ -544,12 +541,10 @@ La opción B aprovecha la replicación lógica. Por el Nivel 1, el central tiene
 ### ¿Qué hace `resincronizar.sh`?
 
 Después de restaurar un nodo, su replicación queda rota por dos motivos:
-
-- Un respaldo físico **no incluye los _slots_ de replicación**.
+- Un respaldo físico **no incluye los *slots* de replicación**.
 - El nodo volvió a un punto del pasado.
 
 Para arreglarlo, el script hace dos cosas:
-
 1. **Campus → central:** recrea `sub_<campus>` en el central. Primero vacía la copia del campus en el central y luego la vuelve a copiar desde el nodo restaurado. El `TRUNCATE` y la copia nueva también se replican a los otros 4 campus.
 2. **Central → campus:** recrea `sub_central_<campus>`. Primero vacía en el campus las copias de los otros 4 campus y los estilos, y luego las vuelve a copiar desde el central.
 
@@ -562,6 +557,46 @@ Así los 6 nodos vuelven a coincidir, lo que se puede comprobar con `./verificar
 ```bash
 ./demo.sh          # pruebas 1 a 11
 ./demo.sh 8        # empieza en la prueba 8 (para repetir una toma)
+```
+
+## 12. Seguridad y permisos
+
+Todo está en `sql/04_seguridad.sql`, que los nodos nuevos ejecutan solos al crearse. En nodos que ya existían se aplica sin borrar datos con:
+
+```bash
+./aplicar_seguridad.sh
+```
+
+Al final, el script corre unas comprobaciones que también sirven como prueba para el video.
+
+### Usuarios de PostgreSQL
+
+| Usuario | Dónde | Puede |
+|---|---|---|
+| `postgres` | todos | Todo (solo para administrar: scripts, respaldos) |
+| `sigtec_login` | central | **Solo** ejecutar `login()`. No puede leer la tabla `usuarios` |
+| `sigtec_editor` | campus | Leer las capas de los 5 campus, pedir ids a la secuencia de su campus y escribir **solo a través de las vistas** |
+
+El complemento de QGIS usa `sigtec_login` para autenticar y `sigtec_editor` para cargar y editar las capas. Así ningún usuario de QGIS tiene privilegios de superusuario.
+
+### Cómo se protege cada cosa
+
+| Protección | Cómo |
+|---|---|
+| Solo se edita lo del propio campus | Disparador `INSTEAD OF` de las vistas (sección 5) |
+| No se puede saltar la vista y escribir directo en la tabla | `sigtec_editor` no tiene permiso de escritura sobre las tablas. El disparador corre como `SECURITY DEFINER`, con los permisos de su dueño |
+| Las copias de otros campus no se pueden modificar | Disparador `trg_solo_lectura` en las tablas de los esquemas ajenos (los 5 en el central). Bloquea incluso a `postgres`. La replicación no lo activa, porque aplica los cambios con `session_replication_role = replica` |
+| Contraseñas | bcrypt (`pgcrypto`). `login()` es `SECURITY DEFINER` y solo `sigtec_login` la puede ejecutar |
+| Estilos | En los campus `layer_styles` es de solo lectura. Los 8 estilos están marcados como predeterminados (`useasdefault`), así QGIS los aplica al cargar cada capa |
+
+### Comprobaciones manuales
+
+```bash
+# La copia de Cartago en San Carlos no se puede modificar (ni siquiera con postgres)
+docker exec sig_sancarlos psql -U postgres -d sig -c "INSERT INTO cartago.puntos_interes (nombre, geom) VALUES ('x', ST_SetSRID(ST_MakePoint(0,0),5367))"
+
+# sigtec_editor no puede escribir directo en la tabla, solo por la vista
+docker exec -e PGPASSWORD=sigtec_editor sig_sancarlos psql -h localhost -U sigtec_editor -d sig -c "DELETE FROM sancarlos.edificios"
 ```
 
 ---
