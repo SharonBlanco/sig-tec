@@ -4,13 +4,25 @@ x-pg: &pg
     POSTGRES_USER: postgres
     POSTGRES_PASSWORD: postgres
     POSTGRES_DB: sig
-  command: >
-    postgres -c wal_level=logical
-             -c max_replication_slots=20
-             -c max_wal_senders=20
-             -c max_logical_replication_workers=16
-             -c max_worker_processes=24
-             -c max_prepared_transactions=10
+  # bash -c: antes de arrancar Postgres se crea la carpeta del archivo de WAL
+  # (volumen aparte, sobrevive aunque se destruya el volumen de datos).
+  command:
+    - bash
+    - -c
+    - |
+      mkdir -p /archivo_wal && chown postgres:postgres /archivo_wal
+      exec docker-entrypoint.sh postgres \
+        -c wal_level=logical \
+        -c max_replication_slots=20 \
+        -c max_wal_senders=20 \
+        -c max_logical_replication_workers=16 \
+        -c max_worker_processes=24 \
+        -c max_prepared_transactions=10 \
+        -c archive_mode=on \
+        -c 'archive_command=test ! -f /archivo_wal/%f && cp %p /archivo_wal/%f' \
+        -c archive_timeout=60 \
+        -c timezone=America/Costa_Rica \
+        -c log_timezone=America/Costa_Rica
 
 x-init: &init ./sql/01_esquemas_tablas.sql:/docker-entrypoint-initdb.d/20_esquemas_tablas.sql:ro
 x-vistas: &vistas ./sql/02_vistas.sql:/docker-entrypoint-initdb.d/30_vistas.sql:ro
@@ -22,42 +34,48 @@ services:
     container_name: sig_central
     hostname: central
     ports: ["5440:5432"]
-    volumes: [central_data:/var/lib/postgresql/data, *init, *vistas, *central]
+    volumes: [central_data:/var/lib/postgresql/data, central_wal:/archivo_wal, *init, *vistas, *central]
   cartago:
     <<: *pg
     container_name: sig_cartago
     hostname: cartago
     ports: ["5441:5432"]
-    volumes: [cartago_data:/var/lib/postgresql/data, *init, *vistas, *central]
+    volumes: [cartago_data:/var/lib/postgresql/data, cartago_wal:/archivo_wal, *init, *vistas, *central]
   sanjose:
     <<: *pg
     container_name: sig_sanjose
     hostname: sanjose
     ports: ["5442:5432"]
-    volumes: [sanjose_data:/var/lib/postgresql/data, *init, *vistas, *central]
+    volumes: [sanjose_data:/var/lib/postgresql/data, sanjose_wal:/archivo_wal, *init, *vistas, *central]
   sancarlos:
     <<: *pg
     container_name: sig_sancarlos
     hostname: sancarlos
     ports: ["5443:5432"]
-    volumes: [sancarlos_data:/var/lib/postgresql/data, *init, *vistas, *central]
+    volumes: [sancarlos_data:/var/lib/postgresql/data, sancarlos_wal:/archivo_wal, *init, *vistas, *central]
   alajuela:
     <<: *pg
     container_name: sig_alajuela
     hostname: alajuela
     ports: ["5444:5432"]
-    volumes: [alajuela_data:/var/lib/postgresql/data, *init, *vistas, *central]
+    volumes: [alajuela_data:/var/lib/postgresql/data, alajuela_wal:/archivo_wal, *init, *vistas, *central]
   limon:
     <<: *pg
     container_name: sig_limon
     hostname: limon
     ports: ["5445:5432"]
-    volumes: [limon_data:/var/lib/postgresql/data, *init, *vistas, *central]
+    volumes: [limon_data:/var/lib/postgresql/data, limon_wal:/archivo_wal, *init, *vistas, *central]
 
 volumes:
   central_data:
+  central_wal:
   cartago_data:
+  cartago_wal:
   sanjose_data:
+  sanjose_wal:
   sancarlos_data:
+  sancarlos_wal:
   alajuela_data:
+  alajuela_wal:
   limon_data:
+  limon_wal:

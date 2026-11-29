@@ -5,3 +5,5 @@ respaldos/*.dump
 respaldos/*.tar
 respaldos/base/
 .env
+# Respaldos generados por respaldo.sh (pesan mucho, no van al repo)
+respaldos/
