@@ -17,8 +17,11 @@ from qgis.core import (QgsApplication, QgsProject, QgsProviderRegistry,
 
 # ---------------- Configuración ----------------
 CENTRAL = {"host": "localhost", "port": "5440", "dbname": "sig"}
-DB_USER = "postgres"          # usuario de PostgreSQL (el de docker-compose)
-DB_PASS = "postgres"
+# Usuarios de PostgreSQL SIN privilegios de superusuario (sql/04_seguridad.sql):
+#   sigtec_login  -> en el central, solo puede ejecutar login()
+#   sigtec_editor -> en los campus, lee todo y edita solo a través de las vistas
+LOGIN_USER,  LOGIN_PASS  = "sigtec_login",  "sigtec_login"
+EDITOR_USER, EDITOR_PASS = "sigtec_editor", "sigtec_editor"
 SRID = 5367                   # CRTM05
 
 from .login_dialog import LoginDialog
@@ -59,9 +62,9 @@ def literal(texto):
     return "'" + texto.replace("'", "''") + "'"
 
 
-def uri_conexion(host, port, dbname):
+def uri_conexion(host, port, dbname, usuario, clave):
     uri = QgsDataSourceUri()
-    uri.setConnection(host, str(port), dbname, DB_USER, DB_PASS)
+    uri.setConnection(host, str(port), dbname, usuario, clave)
     return uri
 
 
@@ -131,7 +134,8 @@ class SigTec:
     def autenticar(self, usuario, clave):
         """Ejecuta login() en el central. Devuelve un dict o None si falla."""
         md = QgsProviderRegistry.instance().providerMetadata("postgres")
-        uri = uri_conexion(CENTRAL["host"], CENTRAL["port"], CENTRAL["dbname"])
+        uri = uri_conexion(CENTRAL["host"], CENTRAL["port"], CENTRAL["dbname"],
+                           LOGIN_USER, LOGIN_PASS)
         conn = md.createConnection(uri.uri(False), {})
         filas = conn.executeSql(
             f"SELECT campus_id, campus, esquema, host, puerto, dbname "
@@ -164,7 +168,7 @@ class SigTec:
 
         cargadas = 0
         for vista, titulo in CAPAS:
-            uri = uri_conexion(d["host"], d["puerto"], d["dbname"])
+            uri = uri_conexion(d["host"], d["puerto"], d["dbname"], EDITOR_USER, EDITOR_PASS)
             # esquema, tabla, columna geométrica, filtro, clave primaria
             uri.setDataSource("public", vista, "geom", "", "id")
             uri.setSrid(str(SRID))

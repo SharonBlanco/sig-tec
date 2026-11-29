@@ -426,7 +426,7 @@ def my_form_open(dialog, layer, feature):
   </UserStyle>
  </NamedLayer>
 </StyledLayerDescriptor>
-', false, 'Fri Nov 27 18:45:12 2026', 'postgres', NULL, '2026-11-28 00:45:12.222916', 'Polygon', NULL);
+', true, 'Fri Nov 27 18:45:12 2026', 'postgres', NULL, '2026-11-28 00:45:12.222916', 'Polygon', NULL);
 INSERT INTO public.layer_styles (id, f_table_catalog, f_table_schema, f_table_name, f_geometry_column, stylename, styleqml, stylesld, useasdefault, description, owner, ui, update_time, type, r_raster_column) VALUES (2, 'sig', 'public', 'edificios', 'geom', 'edificios v1', '<!DOCTYPE qgis PUBLIC ''http://mrcc.com/qgis.dtd'' ''SYSTEM''>
 <qgis autoRefreshMode="Disabled" autoRefreshTime="0" hasScaleBasedVisibilityFlag="0" labelsEnabled="0" layerType="Vector" maxScale="0" minScale="100000000" readOnly="0" simplifyAlgorithm="0" simplifyDrawingHints="1" simplifyDrawingTol="1" simplifyLocal="1" simplifyMaxScale="1" styleCategories="AllStyleCategories" symbologyReferenceScale="-1" version="4.4.0-Auckland">
  <flags>
@@ -848,7 +848,7 @@ def my_form_open(dialog, layer, feature):
   </UserStyle>
  </NamedLayer>
 </StyledLayerDescriptor>
-', false, 'Fri Nov 27 18:47:52 2026', 'postgres', NULL, '2026-11-28 00:47:52.44432', 'Polygon', NULL);
+', true, 'Fri Nov 27 18:47:52 2026', 'postgres', NULL, '2026-11-28 00:47:52.44432', 'Polygon', NULL);
 INSERT INTO public.layer_styles (id, f_table_catalog, f_table_schema, f_table_name, f_geometry_column, stylename, styleqml, stylesld, useasdefault, description, owner, ui, update_time, type, r_raster_column) VALUES (3, 'sig', 'public', 'parqueos', 'geom', 'parqueos v1', '<!DOCTYPE qgis PUBLIC ''http://mrcc.com/qgis.dtd'' ''SYSTEM''>
 <qgis autoRefreshMode="Disabled" autoRefreshTime="0" hasScaleBasedVisibilityFlag="0" labelsEnabled="0" layerType="Vector" maxScale="0" minScale="100000000" readOnly="0" simplifyAlgorithm="0" simplifyDrawingHints="1" simplifyDrawingTol="1" simplifyLocal="1" simplifyMaxScale="1" styleCategories="AllStyleCategories" symbologyReferenceScale="-1" version="4.4.0-Auckland">
  <flags>
@@ -1270,7 +1270,7 @@ def my_form_open(dialog, layer, feature):
   </UserStyle>
  </NamedLayer>
 </StyledLayerDescriptor>
-', false, 'Fri Nov 27 18:48:18 2026', 'postgres', NULL, '2026-11-28 00:48:18.274951', 'Polygon', NULL);
+', true, 'Fri Nov 27 18:48:18 2026', 'postgres', NULL, '2026-11-28 00:48:18.274951', 'Polygon', NULL);
 INSERT INTO public.layer_styles (id, f_table_catalog, f_table_schema, f_table_name, f_geometry_column, stylename, styleqml, stylesld, useasdefault, description, owner, ui, update_time, type, r_raster_column) VALUES (4, 'sig', 'public', 'accesibilidad', 'geom', 'accesibilidad v1', '<!DOCTYPE qgis PUBLIC ''http://mrcc.com/qgis.dtd'' ''SYSTEM''>
 <qgis autoRefreshMode="Disabled" autoRefreshTime="0" hasScaleBasedVisibilityFlag="0" labelsEnabled="0" layerType="Vector" maxScale="0" minScale="100000000" readOnly="0" simplifyAlgorithm="0" simplifyDrawingHints="1" simplifyDrawingTol="1" simplifyLocal="1" simplifyMaxScale="1" styleCategories="AllStyleCategories" symbologyReferenceScale="-1" version="4.4.0-Auckland">
  <flags>
@@ -1686,7 +1686,7 @@ def my_form_open(dialog, layer, feature):
   </UserStyle>
  </NamedLayer>
 </StyledLayerDescriptor>
-', false, 'Fri Nov 27 18:49:38 2026', 'postgres', NULL, '2026-11-28 00:49:38.570542', 'Line', NULL);
+', true, 'Fri Nov 27 18:49:38 2026', 'postgres', NULL, '2026-11-28 00:49:38.570542', 'Line', NULL);
 INSERT INTO public.layer_styles (id, f_table_catalog, f_table_schema, f_table_name, f_geometry_column, stylename, styleqml, stylesld, useasdefault, description, owner, ui, update_time, type, r_raster_column) VALUES (5, 'sig', 'public', 'aceras', 'geom', 'aceras v1', '<!DOCTYPE qgis PUBLIC ''http://mrcc.com/qgis.dtd'' ''SYSTEM''>
 <qgis autoRefreshMode="Disabled" autoRefreshTime="0" hasScaleBasedVisibilityFlag="0" labelsEnabled="0" layerType="Vector" maxScale="0" minScale="100000000" readOnly="0" simplifyAlgorithm="0" simplifyDrawingHints="1" simplifyDrawingTol="1" simplifyLocal="1" simplifyMaxScale="1" styleCategories="AllStyleCategories" symbologyReferenceScale="-1" version="4.4.0-Auckland">
  <flags>
@@ -2117,7 +2117,7 @@ def my_form_open(dialog, layer, feature):
   </UserStyle>
  </NamedLayer>
 </StyledLayerDescriptor>
-', false, 'Fri Nov 27 18:50:06 2026', 'postgres', NULL, '2026-11-28 00:50:06.457488', 'Line', NULL);
+', true, 'Fri Nov 27 18:50:06 2026', 'postgres', NULL, '2026-11-28 00:50:06.457488', 'Line', NULL);
 INSERT INTO public.layer_styles (id, f_table_catalog, f_table_schema, f_table_name, f_geometry_column, stylename, styleqml, stylesld, useasdefault, description, owner, ui, update_time, type, r_raster_column) VALUES (6, 'sig', 'public', 'carreteras', 'geom', 'carreteras v1', '<!DOCTYPE qgis PUBLIC ''http://mrcc.com/qgis.dtd'' ''SYSTEM''>
 <qgis autoRefreshMode="Disabled" autoRefreshTime="0" hasScaleBasedVisibilityFlag="0" labelsEnabled="0" layerType="Vector" maxScale="0" minScale="100000000" readOnly="0" simplifyAlgorithm="0" simplifyDrawingHints="1" simplifyDrawingTol="1" simplifyLocal="1" simplifyMaxScale="1" styleCategories="AllStyleCategories" symbologyReferenceScale="-1" version="4.4.0-Auckland">
  <flags>
@@ -2548,7 +2548,7 @@ def my_form_open(dialog, layer, feature):
   </UserStyle>
  </NamedLayer>
 </StyledLayerDescriptor>
-', false, 'Fri Nov 27 18:50:42 2026', 'postgres', NULL, '2026-11-28 00:50:42.838727', 'Line', NULL);
+', true, 'Fri Nov 27 18:50:42 2026', 'postgres', NULL, '2026-11-28 00:50:42.838727', 'Line', NULL);
 INSERT INTO public.layer_styles (id, f_table_catalog, f_table_schema, f_table_name, f_geometry_column, stylename, styleqml, stylesld, useasdefault, description, owner, ui, update_time, type, r_raster_column) VALUES (7, 'sig', 'public', 'iluminacion', 'geom', 'iluminacion v1', '<!DOCTYPE qgis PUBLIC ''http://mrcc.com/qgis.dtd'' ''SYSTEM''>
 <qgis autoRefreshMode="Disabled" autoRefreshTime="0" hasScaleBasedVisibilityFlag="0" labelsEnabled="0" layerType="Vector" maxScale="0" minScale="100000000" readOnly="0" simplifyAlgorithm="0" simplifyDrawingHints="0" simplifyDrawingTol="1" simplifyLocal="1" simplifyMaxScale="1" styleCategories="AllStyleCategories" symbologyReferenceScale="-1" version="4.4.0-Auckland">
  <flags>
@@ -2970,7 +2970,7 @@ def my_form_open(dialog, layer, feature):
   </UserStyle>
  </NamedLayer>
 </StyledLayerDescriptor>
-', false, 'Fri Nov 27 18:51:41 2026', 'postgres', NULL, '2026-11-28 00:51:41.917745', 'Point', NULL);
+', true, 'Fri Nov 27 18:51:41 2026', 'postgres', NULL, '2026-11-28 00:51:41.917745', 'Point', NULL);
 INSERT INTO public.layer_styles (id, f_table_catalog, f_table_schema, f_table_name, f_geometry_column, stylename, styleqml, stylesld, useasdefault, description, owner, ui, update_time, type, r_raster_column) VALUES (8, 'sig', 'public', 'puntos_interes', 'geom', 'puntos_interes', '<!DOCTYPE qgis PUBLIC ''http://mrcc.com/qgis.dtd'' ''SYSTEM''>
 <qgis autoRefreshMode="Disabled" autoRefreshTime="0" hasScaleBasedVisibilityFlag="0" labelsEnabled="0" layerType="Vector" maxScale="0" minScale="100000000" readOnly="0" simplifyAlgorithm="0" simplifyDrawingHints="0" simplifyDrawingTol="1" simplifyLocal="1" simplifyMaxScale="1" styleCategories="AllStyleCategories" symbologyReferenceScale="-1" version="4.4.0-Auckland">
  <flags>
@@ -3392,7 +3392,7 @@ def my_form_open(dialog, layer, feature):
   </UserStyle>
  </NamedLayer>
 </StyledLayerDescriptor>
-', false, 'Fri Nov 27 18:52:12 2026', 'postgres', NULL, '2026-11-28 00:52:12.229191', 'Point', NULL);
+', true, 'Fri Nov 27 18:52:12 2026', 'postgres', NULL, '2026-11-28 00:52:12.229191', 'Point', NULL);
 
 
 --
