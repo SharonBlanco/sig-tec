@@ -32,6 +32,7 @@ SET row_security = off;
 -- Data for Name: carreteras; Type: TABLE DATA; Schema: limon; Owner: postgres
 --
 
+INSERT INTO limon.carreteras (id, campus_id, nombre, tipo, superficie, geom) VALUES (5000001, 5, 'Calle Principal', 'Pública', 'Asfalto', '0102000020F71400000600000051BB2E8B5F201B415715ECA5547B3141CE0F1C4EB81E1B4101A596038D7B31413DE22B6CF11C1B4188F2A90EE27B3141276D4D12AD1B1B41DC11FFC9527C3141C2C5F51E451A1B410DEFBC32E07C31415C50300EF2191B41DF17245D2A7D3141');
 
 
 --
@@ -68,7 +69,7 @@ SET row_security = off;
 -- Name: seq_id; Type: SEQUENCE SET; Schema: limon; Owner: postgres
 --
 
-SELECT pg_catalog.setval('limon.seq_id', 5000001, false);
+SELECT pg_catalog.setval('limon.seq_id', 5000001, true);
 
 
 --

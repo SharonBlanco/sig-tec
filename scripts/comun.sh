@@ -15,7 +15,7 @@ CAPAS="edificios carreteras aceras parqueos zonas_verdes puntos_interes iluminac
 
 # sql <nodo> "<consulta>"  -> resultado sin encabezados (una fila por línea, columnas con |)
 sql() {
-  docker exec -i -e PGOPTIONS="-c client_min_messages=warning" "sig_$1" psql -U postgres -d sig -v ON_ERROR_STOP=1 -qAt -c "$2"
+  docker exec -e PGOPTIONS="-c client_min_messages=warning" "sig_$1" psql -U postgres -d sig -v ON_ERROR_STOP=1 -qAt -c "$2"
 }
 
 # sql_stdin <nodo>  -> ejecuta lo que llegue por la entrada estándar

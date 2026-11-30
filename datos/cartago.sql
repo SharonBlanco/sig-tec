@@ -38,6 +38,7 @@ SET row_security = off;
 -- Data for Name: edificios; Type: TABLE DATA; Schema: cartago; Owner: postgres
 --
 
+INSERT INTO cartago.edificios (id, campus_id, nombre, codigo, area, pisos, geom) VALUES (1000001, 1, 'Oficina de Compu', '', NULL, 2, '0103000020F71400000100000005000000F627EED0671B1B41040D0BC8B17B31415C2C170EC71B1B41D384F76D847B3141C036BF06241C1B41D00D3607817B31412E9E84F89B1B1B418C39AE26B97B3141F627EED0671B1B41040D0BC8B17B3141');
 
 
 --
@@ -68,7 +69,7 @@ SET row_security = off;
 -- Name: seq_id; Type: SEQUENCE SET; Schema: cartago; Owner: postgres
 --
 
-SELECT pg_catalog.setval('cartago.seq_id', 1000001, false);
+SELECT pg_catalog.setval('cartago.seq_id', 1000003, true);
 
 
 --
